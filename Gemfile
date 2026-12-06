@@ -18,7 +18,7 @@ git_source(:gitlab) { |repo_name| "https://gitlab.com/#{repo_name}" }
 # Include dependencies from oauth2-mcp.gemspec
 gemspec
 
-gem "kettle-family", "~> 1.3", ">= 1.3.52"
+gem "kettle-family", "~> 1.3", ">= 1.3.72"
 
 # Local workspace dependency wiring for *_local.gemfile overrides
 gem "nomono", "~> 1.1", ">= 1.1.23", require: false # ruby >= 3.2.0
@@ -27,9 +27,6 @@ gem "nomono", "~> 1.1", ">= 1.1.23", require: false # ruby >= 3.2.0
 direct_sibling_gems = %w[
   oauth2
   version_gem
-  anonymous_loader
-  auth-sanitizer
-  snaky_hash
 ]
 direct_sibling_dev = ENV.fetch("RUBY_OAUTH_DEV", "")
 direct_sibling_local =
@@ -47,7 +44,12 @@ if direct_sibling_gems.any? &&
   nomono_activation_requirements = ["~> 1.1", ">= 1.1.23"]
   nomono_requirement = Gem::Requirement.new(nomono_activation_requirements)
   nomono_already_activated = Gem.loaded_specs["nomono"]
-  nomono_lockfile = File.expand_path("Gemfile.lock", __dir__)
+  nomono_eval_gemfile = Array(instance_variable_get(:@gemfiles)).first
+  nomono_lockfile = if nomono_eval_gemfile
+    "#{File.expand_path(nomono_eval_gemfile.to_s)}.lock"
+  else
+    File.expand_path("Gemfile.lock", __dir__)
+  end
   nomono_locked_spec = nil
   if File.file?(nomono_lockfile)
     require "bundler"
@@ -65,6 +67,11 @@ if direct_sibling_gems.any? &&
   if nomono_local_loader && File.file?("#{nomono_local_loader}.rb")
     require nomono_local_loader
   else
+    nomono_specs = Gem::Specification.find_all_by_name("nomono")
+    if nomono_specs.none? { |spec| nomono_requirement.satisfied_by?(spec.version) }
+      nomono_fallback_paths = [ENV.fetch("GEM_HOME", nil), Gem.default_dir].compact.reject(&:empty?) - Gem.path
+      Gem.use_paths(Gem.dir, Gem.path + nomono_fallback_paths) unless nomono_fallback_paths.empty?
+    end
     if !nomono_already_activated || !nomono_requirement.satisfied_by?(nomono_already_activated.version)
       nomono_locked_installed = nomono_locked_spec &&
         Gem::Specification.find_all_by_name("nomono").any? { |spec| spec.version == nomono_locked_spec.version }
@@ -81,10 +88,11 @@ if direct_sibling_gems.any? &&
 
     eval_nomono_gems(
       gems: direct_sibling_gems,
-      requirements: {"oauth2" => ["~> 2.0", ">= 2.0.25"], "version_gem" => ["~> 1.1", ">= 1.1.17"], "anonymous_loader" => ["~> 0.1", ">= 0.1.5"]},
+      requirements: {"oauth2" => ["~> 2.0", ">= 2.0.25"], "version_gem" => ["~> 1.1", ">= 1.1.17"]},
       prefix: "RUBY_OAUTH",
       path_env: "RUBY_OAUTH_DEV",
-      root: ["src", "my", "ruby-oauth"]
+      root: ["src", "my", "ruby-oauth"],
+      relative_paths: true
     )
   ensure
     if direct_sibling_templating && !direct_sibling_local
