@@ -18,7 +18,7 @@ git_source(:gitlab) { |repo_name| "https://gitlab.com/#{repo_name}" }
 # Include dependencies from oauth2-mcp.gemspec
 gemspec
 
-gem "kettle-family", "~> 1.3", ">= 1.3.72"
+gem "kettle-family", "~> 1.3", ">= 1.3.79"
 
 # Local workspace dependency wiring for *_local.gemfile overrides
 gem "nomono", "~> 1.1", ">= 1.1.25", require: false # ruby >= 3.2.0
@@ -27,6 +27,9 @@ gem "nomono", "~> 1.1", ">= 1.1.25", require: false # ruby >= 3.2.0
 direct_sibling_gems = %w[
   oauth2
   version_gem
+  anonymous_loader
+  auth-sanitizer
+  snaky_hash
 ]
 direct_sibling_dev = ENV.fetch("RUBY_OAUTH_DEV", "")
 direct_sibling_local =
@@ -88,7 +91,7 @@ if direct_sibling_gems.any? &&
 
     eval_nomono_gems(
       gems: direct_sibling_gems,
-      requirements: {"oauth2" => ["~> 2.0", ">= 2.0.25"], "version_gem" => ["~> 1.1", ">= 1.1.17"]},
+      requirements: {"oauth2" => ["~> 2.0", ">= 2.0.25"], "version_gem" => ["~> 1.1", ">= 1.1.17"], "anonymous_loader" => ["~> 0.1", ">= 0.1.5"]},
       prefix: "RUBY_OAUTH",
       path_env: "RUBY_OAUTH_DEV",
       root: ["src", "my", "ruby-oauth"],
